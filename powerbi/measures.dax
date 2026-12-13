@@ -1,0 +1,81 @@
+// Measures and calculated columns in powerbi/Resort_Booking_Analysis.pbix
+// Table: Bookings (one row per booking, 40,060 rows, imported from
+// data/cleaned/resort_bookings_prepared.csv). Format strings are shown in comments.
+
+// ---------------------------------------------------------------
+// Core measures (these existed before; only the formats were fixed)
+// ---------------------------------------------------------------
+
+Total Bookings = COUNTROWS(Bookings)                                  // #,0
+Canceled Bookings = SUM(Bookings[IsCanceled])                          // #,0  (includes No-Show, as in the source flag)
+Cancellation Rate = DIVIDE([Canceled Bookings], [Total Bookings])      // 0.0%  (0-1 value shown as %, never multiplied by 100)
+
+// Text versions kept from the earlier file. They are NOT used in any visual now,
+// because the cards use the numeric measures above with display units set to None.
+Total Bookings Display = FORMAT([Total Bookings], "#,0")
+Canceled Bookings Display = FORMAT([Canceled Bookings], "#,0")
+Cancellation Rate Display = FORMAT([Cancellation Rate], "0.00%")
+
+// ---------------------------------------------------------------
+// Pricing measures. ADRForAnalysis is blank for the 1 negative ADR,
+// so AVERAGE, MEDIAN and COUNT skip it. Zero ADR values are kept.
+// ---------------------------------------------------------------
+
+Mean ADR = AVERAGE(Bookings[ADRForAnalysis])                           // 0.00
+Median ADR = MEDIAN(Bookings[ADRForAnalysis])                          // 0.00
+Valid ADR Count = COUNT(Bookings[ADRForAnalysis])                      // #,0
+Excluded ADR Count = [Total Bookings] - [Valid ADR Count]              // #,0
+Zero ADR Bookings = CALCULATE([Total Bookings], Bookings[ZeroADRFlag] = TRUE())   // #,0
+
+// ---------------------------------------------------------------
+// Lead time and the comparable 24-month window (Sep 2015 - Aug 2017).
+// In this window every calendar month appears exactly twice, so pooled
+// month-of-year rates are not biased by the partial years 2015 and 2017.
+// KEEPFILTERS keeps any slicer selection as well.
+// ---------------------------------------------------------------
+
+Median Lead Time = MEDIAN(Bookings[LeadTime])                          // 0
+Bookings (Sep 2015-Aug 2017) =
+    CALCULATE([Total Bookings], KEEPFILTERS(Bookings[InComparableWindow] = "Yes"))           // #,0
+Cancellation Rate (Sep 2015-Aug 2017) =
+    CALCULATE([Cancellation Rate], KEEPFILTERS(Bookings[InComparableWindow] = "Yes"))        // 0.0%
+Median Lead Time (Sep 2015-Aug 2017) =
+    CALCULATE([Median Lead Time], KEEPFILTERS(Bookings[InComparableWindow] = "Yes"))         // 0
+
+// ---------------------------------------------------------------
+// Calculated columns (booking level)
+// ---------------------------------------------------------------
+
+ArrivalMonth = DATE(YEAR(Bookings[ArrivalDate]), MONTH(Bookings[ArrivalDate]), 1)   // Date, "mmm yyyy"
+ArrivalMonthNumber = MONTH(Bookings[ArrivalDate])
+ArrivalMonthName = FORMAT(Bookings[ArrivalDate], "mmm")                // sorted by ArrivalMonthNumber
+
+SeasonOrder = SWITCH(TRUE(),
+    MONTH(Bookings[ArrivalDate]) IN {12, 1, 2}, 1,
+    MONTH(Bookings[ArrivalDate]) IN {3, 4, 5}, 2,
+    MONTH(Bookings[ArrivalDate]) IN {6, 7, 8}, 3, 4)
+Season = SWITCH(TRUE(),
+    MONTH(Bookings[ArrivalDate]) IN {12, 1, 2}, "Winter (Dec-Feb)",
+    MONTH(Bookings[ArrivalDate]) IN {3, 4, 5}, "Spring (Mar-May)",
+    MONTH(Bookings[ArrivalDate]) IN {6, 7, 8}, "Summer (Jun-Aug)",
+    "Autumn (Sep-Nov)")                                                // sorted by SeasonOrder
+
+InComparableWindow = IF(Bookings[ArrivalDate] >= DATE(2015, 9, 1), "Yes", "No")
+
+LeadTimeBandOrder = SWITCH(TRUE(),
+    Bookings[LeadTime] <= 7, 1, Bookings[LeadTime] <= 30, 2, Bookings[LeadTime] <= 90, 3,
+    Bookings[LeadTime] <= 180, 4, Bookings[LeadTime] <= 365, 5, 6)
+LeadTimeBand = SWITCH(TRUE(),
+    Bookings[LeadTime] <= 7, "0-7 days", Bookings[LeadTime] <= 30, "8-30 days",
+    Bookings[LeadTime] <= 90, "31-90 days", Bookings[LeadTime] <= 180, "91-180 days",
+    Bookings[LeadTime] <= 365, "181-365 days", "366+ days")            // sorted by LeadTimeBandOrder
+
+ADRBandOrder = VAR a = Bookings[ADRForAnalysis] RETURN SWITCH(TRUE(),
+    ISBLANK(a), BLANK(), a = 0, 1, a < 50, 2, a < 100, 3, a < 150, 4,
+    a < 200, 5, a < 250, 6, a < 300, 7, 8)
+ADRBand = VAR a = Bookings[ADRForAnalysis] RETURN SWITCH(TRUE(),
+    ISBLANK(a), BLANK(), a = 0, "0 (zero rate)", a < 50, "0.01-49.99", a < 100, "50-99.99",
+    a < 150, "100-149.99", a < 200, "150-199.99", a < 250, "200-249.99",
+    a < 300, "250-299.99", "300 and above")                            // sorted by ADRBandOrder; blank for the excluded negative ADR
+
+BookingOutcome = IF(Bookings[IsCanceled] = 1, "Canceled", "Not canceled")
