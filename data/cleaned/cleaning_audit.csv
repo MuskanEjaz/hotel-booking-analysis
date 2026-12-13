@@ -1,0 +1,20 @@
+Field or check,Issue,Affected count,Treatment,Verification/result
+Text fields,Surrounding spaces,40060,Trim surrounding spaces,"204,232 padded cells"
+Text fields,Blank labels,0,Mark blank labels as missing,0 whitespace-only cells after trimming
+Country,Country unknown,464,Label Unknown,464 unresolved country values
+Meal,No meal package codes,1255,Combine Undefined and SC,"1,255 labeled No meal package"
+Agent,Structural NULL label,8209,Label Not applicable and keep IDs as text,"8,209 labeled Not applicable"
+Company,Structural NULL label,36952,Label Not applicable and keep IDs as text,"36,952 labeled Not applicable"
+Prepared fields other than ADRForAnalysis,Remaining missing cells,0,Preserve unresolved missing fields,Country Unknown labels counted separately
+ADRForAnalysis,Negative recorded ADR,1,Exclude rate from ADR statistics and keep booking,1 missing analysis rates
+Original rows,Exact repeats beyond first,6092,Retain every row,"40,060 bookings retained"
+Arrival date parts,Redundant after date validation,40060,"Remove year, month name, and day columns",3 columns removed
+ArrivalDateWeekNumber,Stored week differs from ISO,21365,Retain source week values,Compared with ISO and two calendar conventions
+ArrivalDate,Missing or invalid dates,0,Parse as dates,"40,060 valid dates"
+ReservationStatusDate,Missing or invalid dates,0,Parse as dates,"40,060 valid dates"
+ZeroADRFlag,Unusual booking attributes,751,Flag for review and retain records,Included in booking counts
+ZeroGuestsFlag,Unusual booking attributes,13,Flag for review and retain records,Included in booking counts
+ZeroNightsFlag,Unusual booking attributes,384,Flag for review and retain records,Included in booking counts
+LargeGroupFlag,Unusual booking attributes,12,Flag for review and retain records,Included in booking counts
+Cancellation flag and final status,Flag disagrees with status,0,Report disagreements and retain source values,"40,060 flags agree with the status"
+ReservationStatusDate,Status timing disagreement,1,Report cases and retain source values,Compared with intended arrival
